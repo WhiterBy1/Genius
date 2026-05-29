@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JuventudCosta — Test UI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+    header {
+      background: linear-gradient(135deg, #1e3a5f, #0e7490);
+      padding: 24px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    header span { font-size: 0.85rem; color: #7dd3fc; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+
+    /* Controls */
+    .controls {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 4px; }
+    .control-group label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+    select, input {
+      background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 8px; padding: 8px 12px; font-size: 0.9rem; min-width: 160px;
+    }
+    select:focus, input:focus { outline: none; border-color: #0ea5e9; }
+
+    .btn {
+      padding: 9px 20px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 0.9rem; font-weight: 600; transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-primary { background: #0ea5e9; color: #fff; }
+    .btn-sync    { background: #16a34a; color: #fff; }
+    .btn-danger  { background: #dc2626; color: #fff; }
+
+    /* Status bar */
+    #status {
+      padding: 10px 16px; border-radius: 8px; margin-bottom: 20px;
+      font-size: 0.875rem; display: none;
+    }
+    #status.ok  { background: #14532d; color: #86efac; display: block; }
+    #status.err { background: #450a0a; color: #fca5a5; display: block; }
+    #status.inf { background: #0c3047; color: #7dd3fc; display: block; }
+
+    /* Stats row */
+    .stats { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stat {
+      background: #1e293b; border-radius: 10px; padding: 14px 20px; flex: 1; min-width: 130px;
+    }
+    .stat .num { font-size: 1.8rem; font-weight: 700; color: #38bdf8; }
+    .stat .lbl { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+
+    /* Cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: #1e293b; border-radius: 12px; overflow: hidden;
+      border: 1px solid #334155; transition: border-color .2s;
+      cursor: pointer;
+    }
+    .card:hover { border-color: #0ea5e9; }
+    .card img { width: 100%; height: 160px; object-fit: cover; }
+    .card-placeholder { width: 100%; height: 160px; background: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+    .card-body { padding: 14px 16px; }
+    .card-cat {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px; margin-bottom: 8px;
+    }
+    .cat-EMPLEO        { background: #1d4ed8; color: #bfdbfe; }
+    .cat-EMPRENDIMIENTO{ background: #7c3aed; color: #ede9fe; }
+    .cat-INCIDENCIA    { background: #b45309; color: #fef3c7; }
+    .cat-SALUD         { background: #065f46; color: #a7f3d0; }
+    .cat-LIDERAZGO     { background: #9d174d; color: #fce7f3; }
+
+    .card-title { font-size: 0.9rem; font-weight: 600; color: #f1f5f9; margin-bottom: 6px; line-height: 1.4; }
+    .card-summary { font-size: 0.8rem; color: #94a3b8; line-height: 1.5; margin-bottom: 10px; }
+    .card-meta { display: flex; justify-content: space-between; font-size: 0.72rem; color: #475569; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #1e293b; border-radius: 16px; max-width: 600px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 28px;
+      border: 1px solid #334155; position: relative;
+    }
+    .modal h2 { font-size: 1.1rem; color: #f1f5f9; margin-bottom: 12px; line-height: 1.4; }
+    .modal .field { margin-bottom: 14px; }
+    .modal .field-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+    .modal .field-value { font-size: 0.875rem; color: #cbd5e1; line-height: 1.6; }
+    .modal a { color: #38bdf8; text-decoration: none; }
+    .modal a:hover { text-decoration: underline; }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: #334155; border: none; color: #94a3b8;
+      border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font-size: 1rem;
+    }
+    .modal-close:hover { background: #475569; }
+
+    /* Pagination */
+    .pagination { display: flex; gap: 8px; margin-top: 28px; justify-content: center; align-items: center; }
+    .pagination button {
+      background: #1e293b; border: 1px solid #334155; color: #94a3b8;
+      padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    }
+    .pagination button.active { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+    .pagination button:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* JSON viewer */
+    pre {
+      background: #0f172a; border-radius: 8px; padding: 16px;
+      font-size: 0.78rem; overflow-x: auto; color: #86efac;
+      border: 1px solid #1e293b; max-height: 300px; overflow-y: auto;
+    }
+
+    .tab-bar { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid #334155; padding-bottom: 0; }
+    .tab {
+      padding: 10px 20px; cursor: pointer; font-size: 0.875rem;
+      color: #64748b; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    }
+    .tab.active { color: #38bdf8; border-bottom-color: #38bdf8; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #334155; border-top-color: #38bdf8; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty { text-align: center; padding: 60px 20px; color: #475569; font-size: 0.9rem; }
+
+    .raw-section { margin-top: 28px; }
+    .raw-section summary { cursor: pointer; color: #64748b; font-size: 0.8rem; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌊 JuventudCosta API — Test UI</h1>
+  <span id="api-url">http://localhost:3000</span>
+</header>
+
+<div class="container">
+
+  <div id="status"></div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('opportunities')">Oportunidades</div>
+    <div class="tab" onclick="switchTab('feed')">Feed</div>
+    <div class="tab" onclick="switchTab('sync')">Sync</div>
+  </div>
+
+  <!-- ── TAB: OPPORTUNITIES ── -->
+  <div id="tab-opportunities" class="section active">
+    <div class="controls">
+      <div class="control-group">
+        <label>Categoría</label>
+        <select id="filter-category">
+          <option value="">Todas</option>
+          <option>EMPLEO</option>
+          <option>EMPRENDIMIENTO</option>
+          <option>INCIDENCIA</option>
+          <option>SALUD</option>
+          <option>EVENTO</option>
+          <option>LIDERAZGO</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Ciudad</label>
+        <input id="filter-city" type="text" placeholder="Cartagena..." />
+      </div>
+      <div class="control-group">
+        <label>Por página</label>
+        <select id="filter-limit">
+          <option value="6">6</option>
+          <option value="12" selected>12</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="loadOpportunities(1)">Buscar</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="num" id="stat-total">—</div><div class="lbl">Total resultados</div></div>
+      <div class="stat"><div class="num" id="stat-page">—</div><div class="lbl">Página actual</div></div>
+      <div class="stat"><div class="num" id="stat-pages">—</div><div class="lbl">Páginas totales</div></div>
+    </div>
+
+    <div class="grid" id="cards"></div>
+    <div class="pagination" id="pagination"></div>
+
+    <div class="raw-section">
+      <details>
+        <summary>▶ Ver JSON crudo</summary>
+        <pre id="raw-json">—</pre>
+      </details>
+    </div>
+  </div>
+
+  <!-- ── TAB: FEED ── -->
+  <div id="tab-feed" class="section">
+    <div class="controls">
+      <div class="control-group">
+        <label>Intereses (separados por coma)</label>
+        <input id="feed-interests" type="text" placeholder="EMPLEO,LIDERAZGO" style="min-width:220px" />
+      </div>
+      <div class="control-group">
+        <label>Ciudad</label>
+        <input id="feed-city" type="text" placeholder="Barranquilla..." />
+      </div>
+      <button class="btn btn-primary" onclick="loadFeed()">Ver feed</button>
+    </div>
+    <div class="grid" id="feed-cards"></div>
+    <div class="raw-section">
+      <details>
+        <summary>▶ Ver JSON crudo</summary>
+        <pre id="feed-raw">—</pre>
+      </details>
+    </div>
+  </div>
+
+  <!-- ── TAB: SYNC ── -->
+  <div id="tab-sync" class="section">
+    <div class="controls">
+      <button class="btn btn-sync" id="btn-sync" onclick="runSync()">▶ Ejecutar POST /api/sync</button>
+    </div>
+    <div class="raw-section">
+      <pre id="sync-result">Presiona el botón para sincronizar.</pre>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal detalle -->
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalForce()">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+  const BASE = "http://localhost:3000";
+  let currentPage = 1;
+  let totalPages = 1;
+
+  function setStatus(msg, type = "inf") {
+    const el = document.getElementById("status");
+    el.textContent = msg;
+    el.className = type;
+  }
+  function clearStatus() {
+    document.getElementById("status").className = "";
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    event.target.classList.add("active");
+    document.getElementById("tab-" + name).classList.add("active");
+    if (name === "feed") loadFeed();
+  }
+
+  function catClass(cat) {
+    return "cat-" + (cat || "EMPLEO");
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  function buildCard(o) {
+    const img = o.image_url
+      ? `<img src="${o.image_url}" alt="" onerror="this.parentNode.innerHTML='<div class=card-placeholder>📋</div>'">`
+      : `<div class="card-placeholder">📋</div>`;
+    return `
+      <div class="card" onclick="openDetail('${o.id}')">
+        ${img}
+        <div class="card-body">
+          <span class="card-cat ${catClass(o.category)}">${o.category}</span>
+          <div class="card-title">${o.title}</div>
+          <div class="card-summary">${o.summary || "—"}</div>
+          <div class="card-meta">
+            <span>📍 ${o.city}</span>
+            <span>${formatDate(o.published_at)}</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  async function loadOpportunities(page = 1) {
+    currentPage = page;
+    const cat   = document.getElementById("filter-category").value;
+    const city  = document.getElementById("filter-city").value.trim();
+    const limit = parseInt(document.getElementById("filter-limit").value);
+
+    const params = new URLSearchParams({ page, limit });
+    if (cat)  params.set("category", cat);
+    if (city) params.set("city", city);
+
+    setStatus("⏳ Cargando...", "inf");
+    try {
+      const res  = await fetch(`${BASE}/api/opportunities?${params}`);
+      const data = await res.json();
+
+      document.getElementById("raw-json").textContent = JSON.stringify(data, null, 2);
+
+      const total = data.total || 0;
+      totalPages  = Math.ceil(total / limit) || 1;
+
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-page").textContent  = page;
+      document.getElementById("stat-pages").textContent = totalPages;
+
+      const cards = document.getElementById("cards");
+      if (!data.data || data.data.length === 0) {
+        cards.innerHTML = `<div class="empty">Sin resultados para este filtro.</div>`;
+      } else {
+        cards.innerHTML = data.data.map(buildCard).join("");
+      }
+
+      renderPagination(page, totalPages, limit);
+      clearStatus();
+    } catch (e) {
+      setStatus("❌ Error conectando al backend: " + e.message, "err");
+    }
+  }
+
+  function renderPagination(page, total, limit) {
+    const el = document.getElementById("pagination");
+    if (total <= 1) { el.innerHTML = ""; return; }
+
+    let html = `<button onclick="loadOpportunities(${page - 1})" ${page === 1 ? "disabled" : ""}>← Ant</button>`;
+    const start = Math.max(1, page - 2);
+    const end   = Math.min(total, page + 2);
+    for (let i = start; i <= end; i++) {
+      html += `<button class="${i === page ? "active" : ""}" onclick="loadOpportunities(${i})">${i}</button>`;
+    }
+    html += `<button onclick="loadOpportunities(${page + 1})" ${page === total ? "disabled" : ""}>Sig →</button>`;
+    el.innerHTML = html;
+  }
+
+  async function loadFeed() {
+    const interests = document.getElementById("feed-interests").value.trim();
+    const city      = document.getElementById("feed-city").value.trim();
+
+    const params = new URLSearchParams();
+    if (interests) params.set("interests", interests);
+    if (city)      params.set("city", city);
+
+    setStatus("⏳ Cargando feed...", "inf");
+    try {
+      const res  = await fetch(`${BASE}/api/feed?${params}`);
+      const data = await res.json();
+
+      document.getElementById("feed-raw").textContent = JSON.stringify(data, null, 2);
+
+      const cards = document.getElementById("feed-cards");
+      if (!Array.isArray(data) || data.length === 0) {
+        cards.innerHTML = `<div class="empty">Sin resultados para este feed.</div>`;
+      } else {
+        cards.innerHTML = data.map(buildCard).join("");
+      }
+      clearStatus();
+    } catch (e) {
+      setStatus("❌ Error conectando al backend: " + e.message, "err");
+    }
+  }
+
+  async function openDetail(id) {
+    document.getElementById("modal-content").innerHTML = `<div style="text-align:center;padding:40px"><span class="spinner"></span> Cargando...</div>`;
+    document.getElementById("modal-bg").classList.add("open");
+
+    try {
+      const res = await fetch(`${BASE}/api/opportunities/${id}`);
+      if (!res.ok) throw new Error("No encontrado");
+      const o = await res.json();
+
+      document.getElementById("modal-content").innerHTML = `
+        <span class="card-cat ${catClass(o.category)}" style="margin-bottom:12px;display:inline-block">${o.category}</span>
+        <h2>${o.title}</h2>
+
+        <div class="field">
+          <div class="field-label">Resumen IA</div>
+          <div class="field-value">${o.summary || "—"}</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Contenido original</div>
+          <div class="field-value">${o.raw_content || "—"}</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Ciudad</div>
+          <div class="field-value">📍 ${o.city}</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Publicado</div>
+          <div class="field-value">${formatDate(o.published_at)}</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Fuente</div>
+          <div class="field-value"><a href="${o.source_url}" target="_blank">${o.source_url}</a></div>
+        </div>
+
+        ${o.image_url ? `<img src="${o.image_url}" style="width:100%;border-radius:8px;margin-top:8px" alt="">` : ""}
+      `;
+    } catch (e) {
+      document.getElementById("modal-content").innerHTML = `<div style="color:#fca5a5">Error: ${e.message}</div>`;
+    }
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById("modal-bg")) closeModalForce();
+  }
+  function closeModalForce() {
+    document.getElementById("modal-bg").classList.remove("open");
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModalForce(); });
+
+  async function runSync() {
+    const btn = document.getElementById("btn-sync");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Sincronizando...`;
+    document.getElementById("sync-result").textContent = "Llamando POST /api/sync...";
+
+    try {
+      const res  = await fetch(`${BASE}/api/sync`, { method: "POST" });
+      const data = await res.json();
+      document.getElementById("sync-result").textContent = JSON.stringify(data, null, 2);
+      setStatus(`✅ Sync completado — ${data.synced} guardadas, ${data.skipped} saltadas`, "ok");
+    } catch (e) {
+      document.getElementById("sync-result").textContent = "Error: " + e.message;
+      setStatus("❌ Error en sync: " + e.message, "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "▶ Ejecutar POST /api/sync";
+    }
+  }
+
+  // Carga inicial
+  loadOpportunities(1);
+</script>
+</body>
+</html>
